@@ -17,7 +17,8 @@ if [ -z "${RAILWAY_TCP_PROXY_DOMAIN:-}" ] || [ -z "${RAILWAY_TCP_PROXY_PORT:-}" 
 fi
 
 NODE_IP=$(dig +short +timeout=3 A "$RAILWAY_TCP_PROXY_DOMAIN" | grep -E '^[0-9.]+$' | head -n 1)
-SELF_IP=$(ip -4 -o addr show scope global | awk '{print $4}' | cut -d/ -f1 | head -n 1)
+# Skip lo by name: on Railway 127.0.0.1 has global scope too, and comes first.
+SELF_IP=$(ip -4 -o addr show scope global | awk '$2 != "lo" {print $4}' | cut -d/ -f1 | head -n 1)
 [ -n "$NODE_IP" ] || { echo "FATAL: cannot resolve $RAILWAY_TCP_PROXY_DOMAIN" >&2; exit 1; }
 [ -n "$SELF_IP" ] || { echo "FATAL: no IPv4 address on this container" >&2; exit 1; }
 
