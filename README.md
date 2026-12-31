@@ -44,6 +44,15 @@ The admin password and API key are only read on the first start. Changing them l
 
 **Recording.** Egress runs a headless browser to compose the video. Recording a four-person call at 720p used about 0.6 CPU cores and 330 MB of memory, on top of what it uses at idle, and ran fine with each service limited to 1 GB. A recording only uses this while it's running. If you don't need recording, you can remove the Egress service.
 
+**Upgrading.** The Meet service runs OpenVidu's own image, and Railway doesn't offer updates for it. Deploys from before 2026-12-31 have 3.9.0, whose Node.js has a memory corruption that needs no sign-in (CVE-2026-111497). To move:
+
+1. Back up the MongoDB volume (MongoDB service, **Backups**). Meet 3.10.0 converts the database on its first start, and 3.9.0 won't start on it afterwards. Going back means restoring that backup.
+2. On the Meet service, open **Settings > Source**, set the image to `openvidu/openvidu-meet:3.10.0` and deploy. Rooms, members, users and recordings are kept, and room links stay the same.
+3. Personal links made for named guests before 3.10.0 are not secure, says OpenVidu. Open each room's **Room Members** tab and choose **Regenerate link**, then send the new ones.
+4. Accept the update Railway offers for the LiveKit service. Without it, nobody can join a call once LiveKit has restarted on Railway's current servers.
+
+Leave Egress on 3.9.0. Recording is tested with it.
+
 **Bandwidth.** Every participant sends and receives through Railway, and video adds up fast. Railway bills outbound traffic, so check your usage after your first real meetings.
 
 **Custom domains.** After adding one to Meet, update `MEET_BASE_URL`. After adding one to LiveKit, update `LIVEKIT_URL` on Meet and `LIVEKIT_WS_URL` on Egress. Media keeps using the TCP proxy either way.
